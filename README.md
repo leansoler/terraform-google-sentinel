@@ -68,7 +68,6 @@ module "sentinel" {
   region                    = "us-central1"
   sentinel_version          = "0.1.0" # x-release-please-version
   monthly_budget_amount_usd = 100.0
-  default_webhook_secret    = var.sentinel_webhook_secret
 }
 
 output "control_plane_url" {
@@ -97,7 +96,6 @@ module "sentinel" {
   sentinel_version          = "0.1.0" # x-release-please-version
   billing_account_id        = "012345-6789AB-CDEF01"
   monthly_budget_amount_usd = 250.0
-  default_webhook_secret    = var.sentinel_webhook_secret
 
   # Connect Cloud Run & Agent Runner directly to your private VPC subnet:
   vpc_network_name    = "projects/acme-corp-infra/global/networks/staging-vpc"
@@ -127,7 +125,8 @@ module "sentinel" {
 | `monthly_budget_amount_usd` | Monthly maximum spend cap in USD for Sentinel GCP resources. | `number` | `100.0` | no |
 | `billing_account_id` | Optional GCP Billing Account ID for Cloud Billing Budget guardrails. | `string` | `null` | no |
 | `default_tenant_id` | Default workspace/tenant identifier for single-tenant or default-tenant setups. | `string` | `"default"` | no |
-| `default_webhook_secret` | Default secret for validating GitHub/Jira HMAC-SHA256 signatures. | `string` | `"sentinel-webhook-default-secret"` | no |
+| `default_webhook_secret` | Optional override for GitHub/Jira HMAC-SHA256 webhook signing secret. Auto-generated via `random_password` when `null`. | `string` | `null` | no |
+| `manage_webhook_secret_externally` | When `true`, creates only the Secret Manager container so versions can be managed outside Terraform state. | `bool` | `false` | no |
 | `control_plane_image` | Optional override for `@sentinel/control-plane` image URI. Defaults to official Artifact Registry image for `sentinel_version`. | `string` | `null` | no |
 | `agent_runner_image` | Optional override for `@sentinel/agent-runner` image URI. Defaults to official Artifact Registry image for `sentinel_version`. | `string` | `null` | no |
 | `vpc_network_name` | Optional VPC Network name for Direct VPC Egress (internal staging testing). | `string` | `null` | no |
@@ -149,6 +148,7 @@ module "sentinel" {
 | `sentinel_version` | Sentinel component release version deployed in this environment. |
 | `control_plane_image` | Resolved container image URI deployed for the Sentinel Control Plane service. |
 | `agent_runner_image` | Resolved container image URI deployed for the Sentinel Agent Runner job. |
+| `webhook_signing_secret_id` | Secret Manager secret ID storing the default webhook HMAC signing secret. |
 
 ---
 

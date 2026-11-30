@@ -74,10 +74,17 @@ variable "default_tenant_id" {
 }
 
 variable "default_webhook_secret" {
-  description = "Default secret for validating GitHub/Jira HMAC-SHA256 signatures."
+  description = "Optional override for GitHub/Jira HMAC-SHA256 webhook signing secret. When null, Sentinel auto-provisions a cryptographically random secret in Secret Manager."
   type        = string
   sensitive   = true
-  default     = "sentinel-webhook-default-secret"
+  default     = null
+  nullable    = true
+}
+
+variable "manage_webhook_secret_externally" {
+  description = "When true, Terraform provisions only the Secret Manager secret container and expects secret versions to be managed outside Terraform state (e.g. via sentinel init or gcloud)."
+  type        = bool
+  default     = false
 }
 
 variable "vpc_network_name" {

@@ -211,6 +211,12 @@ resource "google_firestore_database" "default" {
 # ------------------------------------------------------------------------------
 # 6. Secret Manager for Webhook Signing and Integration Tokens
 # ------------------------------------------------------------------------------
+resource "random_password" "webhook_signing_secret" {
+  count   = var.default_webhook_secret == null && !var.manage_webhook_secret_externally ? 1 : 0
+  length  = 48
+  special = false
+}
+
 resource "google_secret_manager_secret" "webhook_signing_secret" {
   project   = var.project_id
   secret_id = "sentinel-webhook-signing-secret"
@@ -222,9 +228,19 @@ resource "google_secret_manager_secret" "webhook_signing_secret" {
   depends_on = [google_project_service.enabled_services]
 }
 
+moved {
+  from = google_secret_manager_secret_version.webhook_signing_secret_v1
+  to   = google_secret_manager_secret_version.webhook_signing_secret_v1[0]
+}
+
 resource "google_secret_manager_secret_version" "webhook_signing_secret_v1" {
+  count       = !var.manage_webhook_secret_externally ? 1 : 0
   secret      = google_secret_manager_secret.webhook_signing_secret.id
-  secret_data = var.default_webhook_secret
+  secret_data = coalesce(var.default_webhook_secret, "sec_${random_password.webhook_signing_secret[0].result}")
+
+  lifecycle {
+    ignore_changes = [secret_data]
+  }
 }
 
 # ------------------------------------------------------------------------------

@@ -33,13 +33,6 @@ variable "default_tenant_id" {
   default     = "default"
 }
 
-variable "default_webhook_secret" {
-  description = "HMAC-SHA256 signing secret for incoming webhooks."
-  type        = string
-  sensitive   = true
-  default     = "sec_replace_with_a_secure_random_string"
-}
-
 variable "vpc_network_name" {
   description = "VPC Network name or self-link for Direct VPC Egress."
   type        = string

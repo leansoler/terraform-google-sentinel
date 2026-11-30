@@ -46,3 +46,8 @@ output "agent_runner_image" {
   description = "Resolved container image URI deployed for the Sentinel Agent Runner job."
   value       = local.effective_agent_runner_image
 }
+
+output "webhook_signing_secret_id" {
+  description = "Secret Manager secret ID storing the default webhook HMAC signing secret."
+  value       = google_secret_manager_secret.webhook_signing_secret.secret_id
+}
