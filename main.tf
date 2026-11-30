@@ -39,6 +39,10 @@ locals {
   ]
 }
 
+data "google_project" "current" {
+  project_id = var.project_id
+}
+
 resource "google_project_service" "enabled_services" {
   for_each           = toset(local.required_gcp_services)
   project            = var.project_id
@@ -71,6 +75,23 @@ resource "google_service_account" "agent_runner_sa" {
   account_id   = "sentinel-agent-runner-sa"
   display_name = "Sentinel Agent Runner Service Account"
   description  = "Dedicated identity for @sentinel/agent-runner Cloud Run Job"
+}
+
+# Service Account for Pub/Sub Push OIDC authentication to /webhooks/gcp-billing
+resource "google_service_account" "pubsub_invoker_sa" {
+  project      = var.project_id
+  account_id   = "sentinel-pubsub-invoker-sa"
+  display_name = "Sentinel Pub/Sub Push Invoker Service Account"
+  description  = "Dedicated OIDC identity for authenticated Pub/Sub budget alert push delivery"
+}
+
+# Allow Google-managed Pub/Sub service agent to mint OIDC tokens for pubsub_invoker_sa
+resource "google_service_account_iam_member" "pubsub_agent_token_creator" {
+  service_account_id = google_service_account.pubsub_invoker_sa.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:service-${data.google_project.current.number}@gcp-sa-pubsub.iam.gserviceaccount.com"
+
+  depends_on = [google_project_service.enabled_services]
 }
 
 # Control Plane permissions:
@@ -294,6 +315,11 @@ resource "google_cloud_run_v2_service" "control_plane" {
       }
 
       env {
+        name  = "SENTINEL_PUBSUB_OIDC_SERVICE_ACCOUNT"
+        value = google_service_account.pubsub_invoker_sa.email
+      }
+
+      env {
         name = "SENTINEL_DEFAULT_WEBHOOK_SECRET"
         value_source {
           secret_key_ref {
@@ -429,6 +455,34 @@ resource "google_cloud_run_v2_job" "agent_runner" {
 resource "google_pubsub_topic" "budget_alerts" {
   project = var.project_id
   name    = "sentinel-budget-alerts"
+}
+
+# Authenticated Pub/Sub Push Subscription delivering budget events to Control Plane
+resource "google_pubsub_subscription" "budget_alerts_push" {
+  project = var.project_id
+  name    = "sentinel-budget-alerts-push"
+  topic   = google_pubsub_topic.budget_alerts.id
+
+  ack_deadline_seconds = 30
+
+  push_config {
+    push_endpoint = "${google_cloud_run_v2_service.control_plane.uri}/webhooks/gcp-billing"
+
+    oidc_token {
+      service_account_email = google_service_account.pubsub_invoker_sa.email
+      audience              = google_cloud_run_v2_service.control_plane.uri
+    }
+  }
+
+  retry_policy {
+    minimum_backoff = "10s"
+    maximum_backoff = "600s"
+  }
+
+  depends_on = [
+    google_service_account_iam_member.pubsub_agent_token_creator,
+    google_cloud_run_service_iam_member.control_plane_public_invoker,
+  ]
 }
 
 # Allow Cloud Billing service account to publish budget events
