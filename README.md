@@ -28,7 +28,7 @@ This module provisions:
 2. **`@sentinel/agent-runner` (Cloud Run v2 Job)**: Ephemeral single-run headless browser worker (Stagehand + Playwright) with a 5-minute hard timeout (`300s`) and `max_retries = 0`.
 3. **Cloud Firestore (Native Mode)**: Multi-tenant metadata store (`tenants/{tenantId}/projects/{projectId}/runs/{runId}`).
 4. **Google Cloud Storage (`sentinel-artifacts-*`)**: Evidence bucket with Uniform Bucket-Level Access (UBLA) and automated 7-day `PASS` / 30-day `FAIL` retention lifecycle rules.
-5. **Secret Manager & Least-Privilege IAM**: Dedicated service accounts (`sentinel-control-plane-sa`, `sentinel-agent-runner-sa`) with strictly scoped roles.
+5. **Secret Manager & Least-Privilege IAM**: Dedicated service accounts (`sentinel-control-plane-sa`, `sentinel-agent-runner-sa`) with strictly scoped roles (`roles/logging.viewer` for Run ID Cloud Logging timelines, bucket-scoped `roles/storage.objectViewer` on `sentinel-artifacts-*` for evidence streaming, plus opt-in conditional `sentinel-tenant-art-*` bucket provisioning via `enable_tenant_bucket_provisioning`). Auto-provisions `sentinel-webhook-signing-secret` and `sentinel-admin-api-key` in Secret Manager with zero plaintext defaults.
 6. **Cloud Billing Budget Guardrails**: Automated spend alerts at 50%, 80% (soft-cap downgrade to `SMOKE_ONLY`), and 100% (hard-cap circuit breaker) via Cloud Pub/Sub.
 
 ---
@@ -83,7 +83,36 @@ terraform init
 terraform apply
 ```
 
-### 2. Private VPC Staging with Direct VPC Egress (`examples/vpc-egress`)
+### 2. Retrieve Generated Secrets & Open the Operations Dashboard
+
+Sentinel auto-generates both the webhook HMAC secret (`sentinel-webhook-signing-secret`) and Control Plane Admin API key (`sentinel-admin-api-key`) in Secret Manager without exposing plaintext values in Terraform outputs:
+
+```bash
+export CONTROL_PLANE_URL="$(terraform output -raw control_plane_url)"
+export DASHBOARD_URL="$(terraform output -raw dashboard_url)"
+export ADMIN_API_KEY="$(gcloud secrets versions access latest --secret=sentinel-admin-api-key)"
+export WEBHOOK_SECRET="$(gcloud secrets versions access latest --secret=sentinel-webhook-signing-secret)"
+
+echo "Open Operations Dashboard: ${DASHBOARD_URL}"
+```
+
+### 3. Multi-Tenant Artifact Buckets
+
+Terraform provisions infrastructure only; register and manage tenants and staging applications directly through the embedded `/dashboard` UI after `terraform apply`. To let the Control Plane dynamically provision isolated per-tenant GCS buckets when new Business Unit tenants are created in `/dashboard`, enable `enable_tenant_bucket_provisioning`:
+
+```hcl
+module "sentinel" {
+  source  = "leansoler/sentinel/google"
+  version = "~> 0.2"
+
+  project_id = "acme-sentinel-prod"
+
+  # Optional: Enable conditional IAM for dynamic per-tenant GCS buckets (sentinel-tenant-art-*)
+  enable_tenant_bucket_provisioning = true
+}
+```
+
+### 4. Private VPC Staging with Direct VPC Egress (`examples/vpc-egress`)
 
 To test internal staging web applications hosted inside a private VPC without exposing them to the public internet:
 
@@ -133,6 +162,9 @@ module "sentinel" {
 | `vpc_network_name` | Optional VPC Network name for Direct VPC Egress (internal staging testing). | `string` | `null` | no |
 | `vpc_subnetwork_name` | Optional VPC Subnetwork name for Direct VPC Egress. | `string` | `null` | no |
 | `enable_dashboard` | Whether to mount the in-band Sentinel Web Dashboard (`/dashboard`) on the Control Plane service. | `bool` | `true` | no |
+| `admin_api_key` | Optional override for `SENTINEL_ADMIN_API_KEY`. Auto-generated via `random_password` in Secret Manager when `null`. | `string` | `null` | no |
+| `manage_admin_api_key_externally` | When `true`, creates only the Secret Manager container for `sentinel-admin-api-key` so versions can be managed outside Terraform state. | `bool` | `false` | no |
+| `enable_tenant_bucket_provisioning` | When `true`, grants `control_plane_sa` conditional project-level `roles/storage.admin` and `roles/storage.objectViewer` scoped strictly to `sentinel-tenant-art-*` buckets. | `bool` | `false` | no |
 
 ---
 
@@ -141,6 +173,7 @@ module "sentinel" {
 | Name | Description |
 | :--- | :--- |
 | `control_plane_url` | Public HTTPS URI of the Sentinel Control Plane Cloud Run service. |
+| `dashboard_url` | Public HTTPS URL of the embedded Operations Dashboard (`/dashboard`), or `null` when disabled. |
 | `agent_runner_job_name` | Name of the provisioned Cloud Run Job for browser agent workers. |
 | `artifacts_bucket_name` | Name of the provisioned GCS bucket with 7d/30d retention lifecycle policies. |
 | `budget_alerts_pubsub_topic` | Pub/Sub topic ID receiving Cloud Billing Budget alerts at 50%, 80%, and 100%. |
@@ -150,6 +183,7 @@ module "sentinel" {
 | `control_plane_image` | Resolved container image URI deployed for the Sentinel Control Plane service. |
 | `agent_runner_image` | Resolved container image URI deployed for the Sentinel Agent Runner job. |
 | `webhook_signing_secret_id` | Secret Manager secret ID storing the default webhook HMAC signing secret. |
+| `admin_api_key_secret_id` | Secret Manager secret ID storing the Sentinel Admin API key (`SENTINEL_ADMIN_API_KEY`). |
 
 ---
 
