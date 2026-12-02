@@ -9,3 +9,11 @@ cp terraform.tfvars.example terraform.tfvars
 terraform init
 terraform apply
 ```
+
+## Accessing the Operations Dashboard & Secrets
+
+```bash
+export DASHBOARD_URL="$(terraform output -raw dashboard_url)"
+export ADMIN_API_KEY="$(gcloud secrets versions access latest --secret=$(terraform output -raw admin_api_key_secret_id))"
+echo "Dashboard: ${DASHBOARD_URL}"
+```
