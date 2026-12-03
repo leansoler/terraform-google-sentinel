@@ -51,3 +51,13 @@ output "webhook_signing_secret_id" {
   description = "Secret Manager secret ID storing the default webhook HMAC signing secret."
   value       = google_secret_manager_secret.webhook_signing_secret.secret_id
 }
+
+output "admin_api_key_secret_id" {
+  description = "Secret Manager secret ID storing the Sentinel Admin API key (SENTINEL_ADMIN_API_KEY)."
+  value       = google_secret_manager_secret.admin_api_key.secret_id
+}
+
+output "dashboard_url" {
+  description = "Public HTTPS URL of the embedded Sentinel Operations Dashboard, or null when disabled."
+  value       = var.enable_dashboard ? "${google_cloud_run_v2_service.control_plane.uri}/dashboard" : null
+}

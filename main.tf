@@ -35,7 +35,8 @@ locals {
     "secretmanager.googleapis.com",
     "aiplatform.googleapis.com",
     "pubsub.googleapis.com",
-    "cloudbilling.googleapis.com"
+    "cloudbilling.googleapis.com",
+    "logging.googleapis.com"
   ]
 }
 
@@ -97,7 +98,8 @@ resource "google_service_account_iam_member" "pubsub_agent_token_creator" {
 # Control Plane permissions:
 # - Firestore access for tenant/project configs and test run tracking
 # - Cloud Run Developer to invoke run.jobs.run via REST
-# - Secret Manager Secret Accessor for webhook & tracker tokens
+# - Secret Manager Secret Accessor for webhook, admin API key, & tracker tokens
+# - Cloud Logging Viewer for Run ID log timeline observability (#233)
 resource "google_project_iam_member" "control_plane_datastore" {
   project = var.project_id
   role    = "roles/datastore.user"
@@ -119,6 +121,12 @@ resource "google_project_iam_member" "control_plane_secrets" {
 resource "google_project_iam_member" "control_plane_aiplatform" {
   project = var.project_id
   role    = "roles/aiplatform.user"
+  member  = "serviceAccount:${google_service_account.control_plane_sa.email}"
+}
+
+resource "google_project_iam_member" "control_plane_logging_viewer" {
+  project = var.project_id
+  role    = "roles/logging.viewer"
   member  = "serviceAccount:${google_service_account.control_plane_sa.email}"
 }
 
@@ -194,6 +202,47 @@ resource "google_storage_bucket_iam_member" "agent_runner_bucket_admin" {
   member = "serviceAccount:${google_service_account.agent_runner_sa.email}"
 }
 
+# Grant Control Plane read-only access to the primary artifacts bucket for GCS evidence
+# discovery and authenticated HTTP byte-range proxy streaming (#250).
+# Single-bucket BYOC deployments only need bucket-scoped objectViewer; dynamic per-tenant
+# bucket creation (sentinel-tenant-art-*) is opt-in via enable_tenant_bucket_provisioning.
+resource "google_storage_bucket_iam_member" "control_plane_artifacts_viewer" {
+  bucket = google_storage_bucket.artifacts.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.control_plane_sa.email}"
+}
+
+# Optional multi-tenant dynamic GCS bucket provisioning (#230/#250):
+# When enable_tenant_bucket_provisioning = true, GcpTenantStorageProvisioner creates
+# sentinel-tenant-art-* buckets on PUT /api/v1/tenants/:tenantId (configuring lifecycle
+# rules and granting agent_runner_sa roles/storage.objectAdmin), requiring conditional
+# bucket admin and object viewer permissions restricted strictly to that bucket prefix.
+resource "google_project_iam_member" "control_plane_tenant_bucket_admin" {
+  count   = var.enable_tenant_bucket_provisioning ? 1 : 0
+  project = var.project_id
+  role    = "roles/storage.admin"
+  member  = "serviceAccount:${google_service_account.control_plane_sa.email}"
+
+  condition {
+    title       = "sentinel_tenant_artifact_buckets_only"
+    description = "Restrict bucket creation, lifecycle metadata, and IAM management to sentinel-tenant-art-* buckets."
+    expression  = "resource.name.startsWith(\"projects/_/buckets/sentinel-tenant-art-\")"
+  }
+}
+
+resource "google_project_iam_member" "control_plane_tenant_artifacts_viewer" {
+  count   = var.enable_tenant_bucket_provisioning ? 1 : 0
+  project = var.project_id
+  role    = "roles/storage.objectViewer"
+  member  = "serviceAccount:${google_service_account.control_plane_sa.email}"
+
+  condition {
+    title       = "sentinel_tenant_artifact_objects_only"
+    description = "Allow reading test artifacts only inside dynamically provisioned sentinel-tenant-art-* buckets."
+    expression  = "resource.name.startsWith(\"projects/_/buckets/sentinel-tenant-art-\")"
+  }
+}
+
 # ------------------------------------------------------------------------------
 # 5. Cloud Firestore Database (Native Mode)
 # ------------------------------------------------------------------------------
@@ -237,6 +286,33 @@ resource "google_secret_manager_secret_version" "webhook_signing_secret_v1" {
   count       = !var.manage_webhook_secret_externally ? 1 : 0
   secret      = google_secret_manager_secret.webhook_signing_secret.id
   secret_data = coalesce(var.default_webhook_secret, "sec_${random_password.webhook_signing_secret[0].result}")
+
+  lifecycle {
+    ignore_changes = [secret_data]
+  }
+}
+
+resource "random_password" "admin_api_key" {
+  count   = var.admin_api_key == null && !var.manage_admin_api_key_externally ? 1 : 0
+  length  = 48
+  special = false
+}
+
+resource "google_secret_manager_secret" "admin_api_key" {
+  project   = var.project_id
+  secret_id = "sentinel-admin-api-key"
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.enabled_services]
+}
+
+resource "google_secret_manager_secret_version" "admin_api_key_v1" {
+  count       = !var.manage_admin_api_key_externally ? 1 : 0
+  secret      = google_secret_manager_secret.admin_api_key.id
+  secret_data = coalesce(var.admin_api_key, "sk_admin_${random_password.admin_api_key[0].result}")
 
   lifecycle {
     ignore_changes = [secret_data]
@@ -326,8 +402,13 @@ resource "google_cloud_run_v2_service" "control_plane" {
       }
 
       env {
-        name  = "ENABLE_DASHBOARD"
-        value = var.enable_dashboard ? "true" : "false"
+        name  = "SENTINEL_RUNNER_SA_EMAIL"
+        value = google_service_account.agent_runner_sa.email
+      }
+
+      env {
+        name  = "SENTINEL_ENABLE_DASHBOARD"
+        value = tostring(var.enable_dashboard)
       }
 
       env {
@@ -340,6 +421,16 @@ resource "google_cloud_run_v2_service" "control_plane" {
         value_source {
           secret_key_ref {
             secret  = google_secret_manager_secret.webhook_signing_secret.secret_id
+            version = "latest"
+          }
+        }
+      }
+
+      env {
+        name = "SENTINEL_ADMIN_API_KEY"
+        value_source {
+          secret_key_ref {
+            secret  = google_secret_manager_secret.admin_api_key.secret_id
             version = "latest"
           }
         }
@@ -365,6 +456,14 @@ resource "google_cloud_run_v2_service" "control_plane" {
       }
     }
   }
+
+  # Ensure Secret Manager v1 payloads and secretAccessor IAM exist before Cloud Run
+  # resolves secret_key_ref environment variables on initial apply.
+  depends_on = [
+    google_secret_manager_secret_version.webhook_signing_secret_v1,
+    google_secret_manager_secret_version.admin_api_key_v1,
+    google_project_iam_member.control_plane_secrets,
+  ]
 
   lifecycle {
     ignore_changes = [
