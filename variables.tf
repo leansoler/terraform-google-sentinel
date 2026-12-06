@@ -104,3 +104,23 @@ variable "enable_dashboard" {
   type        = bool
   default     = true
 }
+
+variable "admin_api_key" {
+  description = "Optional override for the Sentinel Control Plane Admin API key (SENTINEL_ADMIN_API_KEY). When null, Sentinel auto-provisions a cryptographically random key in Secret Manager."
+  type        = string
+  sensitive   = true
+  default     = null
+  nullable    = true
+}
+
+variable "manage_admin_api_key_externally" {
+  description = "When true, Terraform provisions only the Secret Manager secret container for SENTINEL_ADMIN_API_KEY and expects secret versions to be managed outside Terraform state (e.g. via gcloud)."
+  type        = bool
+  default     = false
+}
+
+variable "enable_tenant_bucket_provisioning" {
+  description = "When true, grants Control Plane conditional project-level permissions to dynamically create and read sentinel-tenant-art-* GCS buckets for multi-tenant isolation."
+  type        = bool
+  default     = false
+}
