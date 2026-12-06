@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [Release Please](https://github.com/googleapis/release-please) for commit guidelines.
 
+## [0.2.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.1.0...v0.2.0) (2026-12-06)
+
+
+### Features
+
+* align default Artifact Registry to sentinel-saas-prod, inject SENTINEL_AGENT_RUNNER_IMAGE, and fix billing budget SA ([#3](https://github.com/leansoler/terraform-google-sentinel/issues/3)) ([db4706f](https://github.com/leansoler/terraform-google-sentinel/commit/db4706f6ea518ce6f264f3583365c1f4f1cf9690))
+* **byoc:** grant dashboard logging/storage IAM and admin API key Secret Manager wiring (leansoler/sentinel[#233](https://github.com/leansoler/terraform-google-sentinel/issues/233), leansoler/sentinel[#250](https://github.com/leansoler/terraform-google-sentinel/issues/250)) ([#6](https://github.com/leansoler/terraform-google-sentinel/issues/6)) ([8b54227](https://github.com/leansoler/terraform-google-sentinel/commit/8b54227d89032d5679e6dde9506f17fc08b999db))
+* **licensing:** expand full Apache-2.0 license and standardize copyright ([#2](https://github.com/leansoler/terraform-google-sentinel/issues/2)) ([0168550](https://github.com/leansoler/terraform-google-sentinel/commit/0168550a9f5d9b2e9e4eec0aa971723a38287a74))
+* **pubsub:** add authenticated Pub/Sub push subscription for budget alerts (leansoler/sentinel[#189](https://github.com/leansoler/terraform-google-sentinel/issues/189)) ([#4](https://github.com/leansoler/terraform-google-sentinel/issues/4)) ([111376d](https://github.com/leansoler/terraform-google-sentinel/commit/111376d37ebd786355f4c4071afd36717623ca96))
+* **release:** add automated CHANGELOG.md and Release Please pipeline ([fd20fe4](https://github.com/leansoler/terraform-google-sentinel/commit/fd20fe4b9d7915dd4edf36f5781ed8e3b1065301))
+
+
+### Bug Fixes
+
+* **secrets:** auto-generate webhook secret via random_password and remove plaintext defaults (leansoler/sentinel[#184](https://github.com/leansoler/terraform-google-sentinel/issues/184)) ([#5](https://github.com/leansoler/terraform-google-sentinel/issues/5)) ([d4fa947](https://github.com/leansoler/terraform-google-sentinel/commit/d4fa947fecc13ebc4c9af4dc88cb77a7b264470e))
+
 ## [0.1.0](https://github.com/leansoler/terraform-google-sentinel/releases/tag/v0.1.0) (2026-11-05)
 
 ### Features
