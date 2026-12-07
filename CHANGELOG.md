@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Release Please](https://github.com/googleapis/release-please) for commit guidelines.
 
+## [0.3.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.2.0...v0.3.0) (2026-12-07)
+
+
+### Features
+
+* **auth:** add private scale-to-zero sentinel-dashboard service for Cloud Run IAM mode ([b132c43](https://github.com/leansoler/terraform-google-sentinel/commit/b132c43a45eda623a29e8ff79e4c813236cac9e2))
+
 ## [0.2.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.1.0...v0.2.0) (2026-12-06)
 
 
