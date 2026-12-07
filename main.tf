@@ -413,7 +413,7 @@ resource "google_cloud_run_v2_service" "control_plane" {
 
       env {
         name  = "SENTINEL_ENABLE_DASHBOARD"
-        value = tostring(var.enable_dashboard)
+        value = tostring(var.enable_dashboard && var.dashboard_auth_mode == "api_key")
       }
 
       env {
