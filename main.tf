@@ -29,16 +29,19 @@ locals {
     "us-central1-docker.pkg.dev/sentinel-saas-prod/sentinel/agent-runner:v${local.normalized_sentinel_version}"
   )
 
-  required_gcp_services = [
-    "run.googleapis.com",
-    "firestore.googleapis.com",
-    "secretmanager.googleapis.com",
-    "aiplatform.googleapis.com",
-    "pubsub.googleapis.com",
-    "cloudbilling.googleapis.com",
-    "billingbudgets.googleapis.com",
-    "logging.googleapis.com"
-  ]
+  required_gcp_services = concat(
+    [
+      "run.googleapis.com",
+      "firestore.googleapis.com",
+      "secretmanager.googleapis.com",
+      "aiplatform.googleapis.com",
+      "pubsub.googleapis.com",
+      "cloudbilling.googleapis.com",
+      "billingbudgets.googleapis.com",
+      "logging.googleapis.com",
+    ],
+    var.dashboard_auth_mode == "iap" ? ["iap.googleapis.com"] : []
+  )
 }
 
 data "google_project" "current" {
@@ -413,7 +416,7 @@ resource "google_cloud_run_v2_service" "control_plane" {
 
       env {
         name  = "SENTINEL_ENABLE_DASHBOARD"
-        value = tostring(var.enable_dashboard)
+        value = tostring(var.enable_dashboard && var.dashboard_auth_mode == "api_key")
       }
 
       env {
