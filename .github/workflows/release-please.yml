@@ -10,8 +10,11 @@ name: Release Please & Terraform Validation
 #    bumping `sentinel_version` defaults across `variables.tf`, `examples/*`,
 #    and `README.md`.
 # 3. Merging the Release PR automatically creates the `vX.Y.Z` Git tag and
-#    GitHub Release, which the HashiCorp Terraform Registry (`leansoler/sentinel/google`)
-#    automatically ingests to publish the new module version.
+#    GitHub Release using a dedicated `RELEASE_PLEASE_TOKEN` (fine-grained PAT
+#    or GitHub App token). Using a dedicated token instead of the default
+#    `GITHUB_TOKEN` prevents GitHub from suppressing downstream workflow runs
+#    and repository webhooks so the HashiCorp Terraform Registry
+#    (`leansoler/sentinel/google`) automatically ingests the new module version.
 # ==============================================================================
 
 on:
@@ -23,6 +26,11 @@ on:
       - main
   workflow_dispatch:
 
+# Process release calculations sequentially on the same branch to avoid races
+concurrency:
+  group: release-please-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   pull-requests: write
@@ -31,6 +39,7 @@ jobs:
   validate-terraform:
     name: Validate Terraform Module
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -53,11 +62,24 @@ jobs:
     needs: validate-terraform
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
+      # Fail fast if RELEASE_PLEASE_TOKEN is missing instead of silently falling
+      # back to GITHUB_TOKEN, which suppresses downstream triggers and breaks
+      # automatic Terraform Registry synchronization.
+      - name: Verify RELEASE_PLEASE_TOKEN Secret
+        env:
+          HAS_RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN != '' }}
+        run: |
+          if [ "${HAS_RELEASE_PLEASE_TOKEN}" != "true" ]; then
+            echo "::error::Missing required repository secret RELEASE_PLEASE_TOKEN. Configure a fine-grained PAT scoped to this repository with Contents (Read & Write) and Pull requests (Read & Write). See README.md#maintainer-release--terraform-registry-sync."
+            exit 1
+          fi
+
       - name: Run Google Release Please
         id: release
         uses: googleapis/release-please-action@v4
         with:
-          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

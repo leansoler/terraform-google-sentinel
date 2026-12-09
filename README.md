@@ -191,6 +191,32 @@ module "sentinel" {
 
 See [`CHANGELOG.md`](./CHANGELOG.md) for the automated release history of this Terraform module, or browse the [GitHub Releases](https://github.com/leansoler/terraform-google-sentinel/releases).
 
+### Maintainer Release & Terraform Registry Sync
+
+Releases are automated via [Google Release Please](.github/workflows/release-please.yml) and published automatically to the public HashiCorp Terraform Registry ([`leansoler/sentinel/google`](https://registry.terraform.io/modules/leansoler/sentinel/google)). Two repository settings are required for zero-touch Registry synchronization:
+
+1. **Dedicated `RELEASE_PLEASE_TOKEN` Repository Secret**:
+   - **Why**: GitHub suppresses downstream workflow triggers and event chains created by the default `secrets.GITHUB_TOKEN`. The `release-please` workflow strictly requires `secrets.RELEASE_PLEASE_TOKEN` (and fails fast if unset) so Release PRs trigger CI validation and published `vX.Y.Z` tags reliably trigger downstream automation.
+   - **Required Permissions** (Fine-Grained PAT scoped strictly to `leansoler/terraform-google-sentinel`, or an equivalent GitHub App installation token):
+     - **Contents**: `Read and write` (creates Release PR commits, `vX.Y.Z` tags, and GitHub Releases)
+     - **Pull requests**: `Read and write` (opens and updates Release Please PRs)
+     - **Metadata**: `Read-only` (required by GitHub for fine-grained PATs)
+   - **Setup & Rotation**:
+     ```bash
+     # Configure or rotate the secret via GitHub CLI:
+     gh secret set RELEASE_PLEASE_TOKEN -R leansoler/terraform-google-sentinel
+     ```
+     Rotate the fine-grained PAT before its expiration date by generating a new token with the same permissions and re-running `gh secret set RELEASE_PLEASE_TOKEN` (or updating **Settings → Secrets and variables → Actions**).
+
+2. **Terraform Registry Webhook (`registry.terraform.io`)**:
+   - Confirm under **Settings → Webhooks** in `leansoler/terraform-google-sentinel` that an active `registry.terraform.io` webhook is registered and returns `200 OK` on recent tag/release deliveries.
+   - If the webhook is missing or failing, sign in to the [Terraform Registry module page](https://registry.terraform.io/modules/leansoler/sentinel/google) and click **Manage Module → Resync Module** once to re-register the webhook and ingest any missed tags.
+   - Verify published versions via the Registry API:
+     ```bash
+     curl -s https://registry.terraform.io/v1/modules/leansoler/sentinel/google/versions \
+       | jq '.modules[0].versions | map(.version)'
+     ```
+
 ---
 
 ## License
