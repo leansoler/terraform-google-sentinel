@@ -67,7 +67,7 @@ module "sentinel" {
 
   project_id                = "acme-sentinel-prod"
   region                    = "us-central1"
-  sentinel_version          = "0.3.0" # x-release-please-version
+  sentinel_version          = "0.3.1" # x-release-please-version
   monthly_budget_amount_usd = 100.0
 }
 
@@ -123,7 +123,7 @@ module "sentinel" {
 
   project_id                = "acme-corp-infra"
   region                    = "us-central1"
-  sentinel_version          = "0.3.0" # x-release-please-version
+  sentinel_version          = "0.3.1" # x-release-please-version
   billing_account_id        = "012345-6789AB-CDEF01"
   monthly_budget_amount_usd = 250.0
 

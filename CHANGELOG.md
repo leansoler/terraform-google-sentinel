@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Release Please](https://github.com/googleapis/release-please) for commit guidelines.
 
+## [0.3.1](https://github.com/leansoler/terraform-google-sentinel/compare/v0.3.0...v0.3.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **iam:** grant control-plane SA roles/storage.objectUser for ai-plan.json persistence ([e6c3533](https://github.com/leansoler/terraform-google-sentinel/commit/e6c3533e8940975b56a6f7392953b393fb9fdddb))
+
 ## [0.3.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.2.0...v0.3.0) (2026-12-07)
 
 
