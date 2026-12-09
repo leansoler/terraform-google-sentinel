@@ -202,13 +202,14 @@ resource "google_storage_bucket_iam_member" "agent_runner_bucket_admin" {
   member = "serviceAccount:${google_service_account.agent_runner_sa.email}"
 }
 
-# Grant Control Plane read-only access to the primary artifacts bucket for GCS evidence
-# discovery and authenticated HTTP byte-range proxy streaming (#250).
-# Single-bucket BYOC deployments only need bucket-scoped objectViewer; dynamic per-tenant
+# Grant Control Plane read/write object access to the primary artifacts bucket for:
+# - Persisting and consolidating glass-box `ai-plan.json` artifacts (#256)
+# - GCS evidence discovery and authenticated HTTP byte-range proxy streaming (#250)
+# Single-bucket BYOC deployments only need bucket-scoped objectUser; dynamic per-tenant
 # bucket creation (sentinel-tenant-art-*) is opt-in via enable_tenant_bucket_provisioning.
 resource "google_storage_bucket_iam_member" "control_plane_artifacts_viewer" {
   bucket = google_storage_bucket.artifacts.name
-  role   = "roles/storage.objectViewer"
+  role   = "roles/storage.objectUser"
   member = "serviceAccount:${google_service_account.control_plane_sa.email}"
 }
 
@@ -233,12 +234,12 @@ resource "google_project_iam_member" "control_plane_tenant_bucket_admin" {
 resource "google_project_iam_member" "control_plane_tenant_artifacts_viewer" {
   count   = var.enable_tenant_bucket_provisioning ? 1 : 0
   project = var.project_id
-  role    = "roles/storage.objectViewer"
+  role    = "roles/storage.objectUser"
   member  = "serviceAccount:${google_service_account.control_plane_sa.email}"
 
   condition {
     title       = "sentinel_tenant_artifact_objects_only"
-    description = "Allow reading test artifacts only inside dynamically provisioned sentinel-tenant-art-* buckets."
+    description = "Allow reading and writing test artifacts (including ai-plan.json) only inside dynamically provisioned sentinel-tenant-art-* buckets."
     expression  = "resource.name.startsWith(\"projects/_/buckets/sentinel-tenant-art-\")"
   }
 }
