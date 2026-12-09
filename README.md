@@ -28,7 +28,7 @@ This module provisions:
 2. **`@sentinel/agent-runner` (Cloud Run v2 Job)**: Ephemeral single-run headless browser worker (Stagehand + Playwright) with a 5-minute hard timeout (`300s`) and `max_retries = 0`.
 3. **Cloud Firestore (Native Mode)**: Multi-tenant metadata store (`tenants/{tenantId}/projects/{projectId}/runs/{runId}`).
 4. **Google Cloud Storage (`sentinel-artifacts-*`)**: Evidence bucket with Uniform Bucket-Level Access (UBLA) and automated 7-day `PASS` / 30-day `FAIL` retention lifecycle rules.
-5. **Secret Manager & Least-Privilege IAM**: Dedicated service accounts (`sentinel-control-plane-sa`, `sentinel-agent-runner-sa`) with strictly scoped roles (`roles/logging.viewer` for Run ID Cloud Logging timelines, bucket-scoped `roles/storage.objectViewer` on `sentinel-artifacts-*` for evidence streaming, plus opt-in conditional `sentinel-tenant-art-*` bucket provisioning via `enable_tenant_bucket_provisioning`). Auto-provisions `sentinel-webhook-signing-secret` and `sentinel-admin-api-key` in Secret Manager with zero plaintext defaults.
+5. **Secret Manager & Least-Privilege IAM**: Dedicated service accounts (`sentinel-control-plane-sa`, `sentinel-agent-runner-sa`) with strictly scoped roles (`roles/logging.viewer` for Run ID Cloud Logging timelines, bucket-scoped `roles/storage.objectUser` on `sentinel-artifacts-*` for `ai-plan.json` persistence and evidence streaming, plus opt-in conditional `sentinel-tenant-art-*` bucket provisioning via `enable_tenant_bucket_provisioning`). Auto-provisions `sentinel-webhook-signing-secret` and `sentinel-admin-api-key` in Secret Manager with zero plaintext defaults.
 6. **Cloud Billing Budget Guardrails**: Automated spend alerts at 50%, 80% (soft-cap downgrade to `SMOKE_ONLY`), and 100% (hard-cap circuit breaker) via Cloud Pub/Sub.
 
 ---
@@ -164,7 +164,7 @@ module "sentinel" {
 | `enable_dashboard` | Whether to mount the in-band Sentinel Web Dashboard (`/dashboard`) on the Control Plane service. | `bool` | `true` | no |
 | `admin_api_key` | Optional override for `SENTINEL_ADMIN_API_KEY`. Auto-generated via `random_password` in Secret Manager when `null`. | `string` | `null` | no |
 | `manage_admin_api_key_externally` | When `true`, creates only the Secret Manager container for `sentinel-admin-api-key` so versions can be managed outside Terraform state. | `bool` | `false` | no |
-| `enable_tenant_bucket_provisioning` | When `true`, grants `control_plane_sa` conditional project-level `roles/storage.admin` and `roles/storage.objectViewer` scoped strictly to `sentinel-tenant-art-*` buckets. | `bool` | `false` | no |
+| `enable_tenant_bucket_provisioning` | When `true`, grants `control_plane_sa` conditional project-level `roles/storage.admin` and `roles/storage.objectUser` scoped strictly to `sentinel-tenant-art-*` buckets. | `bool` | `false` | no |
 
 ---
 
