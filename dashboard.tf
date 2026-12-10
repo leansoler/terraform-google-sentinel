@@ -119,11 +119,12 @@ resource "google_cloud_run_v2_service" "dashboard" {
     google_project_iam_member.control_plane_datastore,
   ]
 
+  # Track container image changes so bumping `sentinel_version` rolls out the new Dashboard image.
+  # Only ignore Cloud Run metadata (`client`, `client_version`) updated by gcloud/console.
   lifecycle {
     ignore_changes = [
       client,
       client_version,
-      template[0].containers[0].image,
     ]
   }
 }

@@ -473,11 +473,12 @@ resource "google_cloud_run_v2_service" "control_plane" {
     google_secret_manager_secret_version.admin_api_key_v1,
   ]
 
+  # Track container image changes so bumping `sentinel_version` rolls out the new Control Plane image.
+  # Only ignore Cloud Run metadata (`client`, `client_version`) updated by gcloud/console.
   lifecycle {
     ignore_changes = [
       client,
       client_version,
-      template[0].containers[0].image,
     ]
   }
 }
@@ -563,11 +564,12 @@ resource "google_cloud_run_v2_job" "agent_runner" {
     }
   }
 
+  # Track container image changes so bumping `sentinel_version` rolls out the new Agent Runner image.
+  # Only ignore Cloud Run metadata (`client`, `client_version`) updated by gcloud/console.
   lifecycle {
     ignore_changes = [
       client,
       client_version,
-      template[0].template[0].containers[0].image,
     ]
   }
 }
