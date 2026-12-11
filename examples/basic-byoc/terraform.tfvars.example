@@ -1,5 +1,5 @@
 project_id                = "your-customer-gcp-project"
 region                    = "us-central1"
-sentinel_version          = "0.3.1" # x-release-please-version
+sentinel_version          = "0.3.2" # x-release-please-version
 monthly_budget_amount_usd = 100.0
 enable_dashboard          = true

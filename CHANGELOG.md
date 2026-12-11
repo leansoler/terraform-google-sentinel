@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Release Please](https://github.com/googleapis/release-please) for commit guidelines.
 
+## [0.3.2](https://github.com/leansoler/terraform-google-sentinel/compare/v0.3.1...v0.3.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **cloud-run:** track container image changes so sentinel_version upgrades roll out ([376c7d0](https://github.com/leansoler/terraform-google-sentinel/commit/376c7d0871fc22220678f1338608f8b7b3701f1d))
+
 ## [0.3.1](https://github.com/leansoler/terraform-google-sentinel/compare/v0.3.0...v0.3.1) (2026-12-09)
 
 
