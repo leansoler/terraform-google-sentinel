@@ -148,3 +148,16 @@ variable "rbac_mappings_json" {
   default     = null
   nullable    = true
 }
+
+variable "github_token_secret_id" {
+  description = "Optional Secret Manager secret ID (e.g. 'sentinel-github-token') mounted into sentinel-control-plane as SENTINEL_GITHUB_TOKEN for posting real GitHub PR reports and fetching linked GitHub issues."
+  type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "github_token_secret_version" {
+  description = "Secret Manager version for github_token_secret_id (defaults to 'latest')."
+  type        = string
+  default     = "latest"
+}

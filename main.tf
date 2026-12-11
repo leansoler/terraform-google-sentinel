@@ -442,6 +442,21 @@ resource "google_cloud_run_v2_service" "control_plane" {
         }
       }
 
+      # Optional GitHub PAT / App token mounted from Secret Manager for real PR comments
+      # and live GitHub Issue/PR lookups (leansoler/sentinel#305).
+      dynamic "env" {
+        for_each = var.github_token_secret_id != null && trimspace(var.github_token_secret_id) != "" ? [1] : []
+        content {
+          name = "SENTINEL_GITHUB_TOKEN"
+          value_source {
+            secret_key_ref {
+              secret  = trimspace(var.github_token_secret_id)
+              version = var.github_token_secret_version
+            }
+          }
+        }
+      }
+
       startup_probe {
         http_get {
           path = "/healthz"
