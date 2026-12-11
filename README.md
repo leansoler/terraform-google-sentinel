@@ -165,6 +165,8 @@ module "sentinel" {
 | `admin_api_key` | Optional override for `SENTINEL_ADMIN_API_KEY`. Auto-generated via `random_password` in Secret Manager when `null`. | `string` | `null` | no |
 | `manage_admin_api_key_externally` | When `true`, creates only the Secret Manager container for `sentinel-admin-api-key` so versions can be managed outside Terraform state. | `bool` | `false` | no |
 | `enable_tenant_bucket_provisioning` | When `true`, grants `control_plane_sa` conditional project-level `roles/storage.admin` and `roles/storage.objectUser` scoped strictly to `sentinel-tenant-art-*` buckets. | `bool` | `false` | no |
+| `github_token_secret_id` | Optional Secret Manager secret ID (e.g. `"sentinel-github-token"`) mounted as `SENTINEL_GITHUB_TOKEN` on `sentinel-control-plane` for real GitHub PR comments and issue lookups. | `string` | `null` | no |
+| `github_token_secret_version` | Secret Manager version for `github_token_secret_id`. | `string` | `"latest"` | no |
 
 ---
 
