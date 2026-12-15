@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Release Please](https://github.com/googleapis/release-please) for commit guidelines.
 
+## [0.4.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.3.2...v0.4.0) (2026-12-15)
+
+
+### Features
+
+* **github:** add optional github_token_secret_id to mount SENTINEL_GITHUB_TOKEN ([3839d2e](https://github.com/leansoler/terraform-google-sentinel/commit/3839d2ec792fbc087ccab90d1e40ae9800f520f0))
+
 ## [0.3.2](https://github.com/leansoler/terraform-google-sentinel/compare/v0.3.1...v0.3.2) (2026-12-11)
 
 
