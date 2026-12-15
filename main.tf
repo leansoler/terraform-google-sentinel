@@ -417,6 +417,23 @@ resource "google_cloud_run_v2_service" "control_plane" {
         value = tostring(var.enable_dashboard && var.dashboard_auth_mode == "api_key")
       }
 
+      # Inject SENTINEL_DASHBOARD_URL when an explicit custom URL is provided or when
+      # the dedicated IAM-gated sentinel-dashboard service is provisioned (leansoler/sentinel#315).
+      # In api_key in-band mode without a custom domain, Control Plane automatically derives
+      # `${proto}://${host}/dashboard` from incoming Cloud Run proxy headers without creating
+      # a Terraform self-reference cycle on control_plane.uri.
+      dynamic "env" {
+        for_each = (
+          var.dashboard_public_url != null && trimspace(var.dashboard_public_url) != ""
+          ) ? [trimspace(var.dashboard_public_url)] : (
+          local.enable_private_iam_dashboard ? ["${google_cloud_run_v2_service.dashboard[0].uri}/dashboard"] : []
+        )
+        content {
+          name  = "SENTINEL_DASHBOARD_URL"
+          value = env.value
+        }
+      }
+
       env {
         name  = "SENTINEL_PUBSUB_OIDC_SERVICE_ACCOUNT"
         value = google_service_account.pubsub_invoker_sa.email
