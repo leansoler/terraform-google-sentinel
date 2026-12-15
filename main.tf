@@ -29,6 +29,11 @@ locals {
     "us-central1-docker.pkg.dev/sentinel-saas-prod/sentinel/agent-runner:v${local.normalized_sentinel_version}"
   )
 
+  # Null-safe trimmed optional inputs (HCL `&&` does not short-circuit, so calling
+  # `trimspace(null)` directly raises "Invalid function argument"; leansoler/sentinel#319).
+  effective_dashboard_public_url   = try(trimspace(var.dashboard_public_url), "")
+  effective_github_token_secret_id = try(trimspace(var.github_token_secret_id), "")
+
   required_gcp_services = [
     "run.googleapis.com",
     "firestore.googleapis.com",
@@ -423,9 +428,7 @@ resource "google_cloud_run_v2_service" "control_plane" {
       # `${proto}://${host}/dashboard` from incoming Cloud Run proxy headers without creating
       # a Terraform self-reference cycle on control_plane.uri.
       dynamic "env" {
-        for_each = (
-          var.dashboard_public_url != null && trimspace(var.dashboard_public_url) != ""
-          ) ? [trimspace(var.dashboard_public_url)] : (
+        for_each = local.effective_dashboard_public_url != "" ? [local.effective_dashboard_public_url] : (
           local.enable_private_iam_dashboard ? ["${google_cloud_run_v2_service.dashboard[0].uri}/dashboard"] : []
         )
         content {
@@ -460,14 +463,14 @@ resource "google_cloud_run_v2_service" "control_plane" {
       }
 
       # Optional GitHub PAT / App token mounted from Secret Manager for real PR comments
-      # and live GitHub Issue/PR lookups (leansoler/sentinel#305).
+      # and live GitHub Issue/PR lookups (leansoler/sentinel#305, #319).
       dynamic "env" {
-        for_each = var.github_token_secret_id != null && trimspace(var.github_token_secret_id) != "" ? [1] : []
+        for_each = local.effective_github_token_secret_id != "" ? [local.effective_github_token_secret_id] : []
         content {
           name = "SENTINEL_GITHUB_TOKEN"
           value_source {
             secret_key_ref {
-              secret  = trimspace(var.github_token_secret_id)
+              secret  = env.value
               version = var.github_token_secret_version
             }
           }
