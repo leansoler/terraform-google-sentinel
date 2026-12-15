@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Release Please](https://github.com/googleapis/release-please) for commit guidelines.
 
+## [0.5.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.4.0...v0.5.0) (2026-12-15)
+
+
+### Features
+
+* wire SENTINEL_DASHBOARD_URL for IAM mode and custom domains (leansoler/sentinel[#315](https://github.com/leansoler/terraform-google-sentinel/issues/315)) ([8656b89](https://github.com/leansoler/terraform-google-sentinel/commit/8656b898cc6a04041494c9ce218e8e490e0d5857))
+
 ## [0.4.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.3.2...v0.4.0) (2026-12-15)
 
 
