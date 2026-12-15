@@ -162,6 +162,7 @@ module "sentinel" {
 | `vpc_network_name` | Optional VPC Network name for Direct VPC Egress (internal staging testing). | `string` | `null` | no |
 | `vpc_subnetwork_name` | Optional VPC Subnetwork name for Direct VPC Egress. | `string` | `null` | no |
 | `enable_dashboard` | Whether to mount the in-band Sentinel Web Dashboard (`/dashboard`) on the Control Plane service. | `bool` | `true` | no |
+| `dashboard_public_url` | Optional explicit public HTTPS URL for the Sentinel Dashboard injected as `SENTINEL_DASHBOARD_URL` for PR comment links. Auto-wired to `sentinel-dashboard` in `iam` mode; auto-derived from Cloud Run proxy headers in `api_key` mode when `null`. | `string` | `null` | no |
 | `admin_api_key` | Optional override for `SENTINEL_ADMIN_API_KEY`. Auto-generated via `random_password` in Secret Manager when `null`. | `string` | `null` | no |
 | `manage_admin_api_key_externally` | When `true`, creates only the Secret Manager container for `sentinel-admin-api-key` so versions can be managed outside Terraform state. | `bool` | `false` | no |
 | `enable_tenant_bucket_provisioning` | When `true`, grants `control_plane_sa` conditional project-level `roles/storage.admin` and `roles/storage.objectUser` scoped strictly to `sentinel-tenant-art-*` buckets. | `bool` | `false` | no |

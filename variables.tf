@@ -105,6 +105,12 @@ variable "enable_dashboard" {
   default     = true
 }
 
+variable "dashboard_public_url" {
+  description = "Optional explicit public HTTPS URL for the Sentinel Dashboard (e.g. https://qa.example.com/dashboard) injected as SENTINEL_DASHBOARD_URL for PR comment deep-links. In IAM mode, defaults automatically to the provisioned sentinel-dashboard Cloud Run URL; in api_key mode, Control Plane auto-derives the BYOC URL from incoming proxy headers when null."
+  type        = string
+  default     = null
+}
+
 variable "admin_api_key" {
   description = "Optional override for the Sentinel Control Plane Admin API key (SENTINEL_ADMIN_API_KEY). When null, Sentinel auto-provisions a cryptographically random key in Secret Manager."
   type        = string
