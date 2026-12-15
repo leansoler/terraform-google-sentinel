@@ -12,7 +12,7 @@ variable "region" {
 variable "sentinel_version" {
   description = "Sentinel release version (automatically selects matching Artifact Registry images)."
   type        = string
-  default     = "0.5.0" # x-release-please-version
+  default     = "0.5.1" # x-release-please-version
 }
 
 variable "monthly_budget_amount_usd" {

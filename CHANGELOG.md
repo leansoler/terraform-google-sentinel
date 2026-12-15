@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Release Please](https://github.com/googleapis/release-please) for commit guidelines.
 
+## [0.5.1](https://github.com/leansoler/terraform-google-sentinel/compare/v0.5.0...v0.5.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* avoid evaluating trimspace(null) on optional module inputs (leansoler/sentinel[#319](https://github.com/leansoler/terraform-google-sentinel/issues/319)) ([beed8cc](https://github.com/leansoler/terraform-google-sentinel/commit/beed8cca22a539b21e47af13f25b415be0ea0641))
+
 ## [0.5.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.4.0...v0.5.0) (2026-12-15)
 
 
