@@ -547,8 +547,8 @@ resource "google_cloud_run_v2_job" "agent_runner" {
 
     template {
       service_account = google_service_account.agent_runner_sa.email
-      timeout         = "300s" # 5-minute hard limit to prevent runaway loops
-      max_retries     = 0      # QA verification runs must be deterministic without retrying failures
+      timeout         = "${var.agent_runner_timeout_seconds}s"
+      max_retries     = 0 # QA verification runs must be deterministic without retrying failures
 
       dynamic "vpc_access" {
         for_each = var.vpc_subnetwork_name != null ? [1] : []
@@ -594,6 +594,11 @@ resource "google_cloud_run_v2_job" "agent_runner" {
         env {
           name  = "SENTINEL_VERSION"
           value = var.sentinel_version
+        }
+
+        env {
+          name  = "SENTINEL_JOB_TIMEOUT_SECONDS"
+          value = tostring(var.agent_runner_timeout_seconds)
         }
       }
     }
