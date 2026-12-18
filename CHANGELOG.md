@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Release Please](https://github.com/googleapis/release-please) for commit guidelines.
 
+## [0.6.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.5.1...v0.6.0) (2026-12-18)
+
+
+### Features
+
+* add configurable agent_runner_timeout_seconds (default 600s) and SENTINEL_JOB_TIMEOUT_SECONDS env var (leansoler/sentinel[#328](https://github.com/leansoler/terraform-google-sentinel/issues/328)) ([9d62b00](https://github.com/leansoler/terraform-google-sentinel/commit/9d62b001ddf133d4f67db0fca2bbf08767538d85))
+
 ## [0.5.1](https://github.com/leansoler/terraform-google-sentinel/compare/v0.5.0...v0.5.1) (2026-12-15)
 
 
