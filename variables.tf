@@ -67,6 +67,17 @@ variable "agent_runner_image" {
   }
 }
 
+variable "agent_runner_timeout_seconds" {
+  description = "Hard execution timeout in seconds for the @sentinel/agent-runner Cloud Run Job (default 600s = 10 min, range 300–1800s). Also injected as SENTINEL_JOB_TIMEOUT_SECONDS so the runner can trigger graceful deadline wrap-up and partial PR reporting before container termination (leansoler/sentinel#328)."
+  type        = number
+  default     = 600
+
+  validation {
+    condition     = var.agent_runner_timeout_seconds >= 300 && var.agent_runner_timeout_seconds <= 1800
+    error_message = "agent_runner_timeout_seconds must be between 300 and 1800 seconds."
+  }
+}
+
 variable "default_tenant_id" {
   description = "Default tenant identifier for single-tenant or default-tenant setups."
   type        = string
