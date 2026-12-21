@@ -143,9 +143,9 @@ variable "enable_tenant_bucket_provisioning" {
 }
 
 variable "dashboard_auth_mode" {
-  description = "Authentication mode for the Sentinel Operations Dashboard: 'api_key' (default legacy in-band dashboard on sentinel-control-plane), 'iam' (dedicated private scale-to-zero sentinel-dashboard Cloud Run service gated by roles/run.invoker, $0/mo idle), or 'iap' (Direct Cloud Run IAP gated by roles/iap.httpsResourceAccessor, $0/mo idle)."
+  description = "Authentication mode for the Sentinel Operations Dashboard: 'iam' (default — dedicated private scale-to-zero sentinel-dashboard Cloud Run service gated by roles/run.invoker, $0/mo idle), 'iap' (Direct Cloud Run IAP gated by roles/iap.httpsResourceAccessor, $0/mo idle), or 'api_key' (legacy opt-in in-band dashboard on sentinel-control-plane)."
   type        = string
-  default     = "api_key"
+  default     = "iam"
 
   validation {
     condition     = contains(["api_key", "iam", "iap"], var.dashboard_auth_mode)

@@ -11,7 +11,8 @@ mock_provider "google" {}
 mock_provider "random" {}
 
 variables {
-  project_id = "sentinel-test-project"
+  project_id          = "sentinel-test-project"
+  dashboard_auth_mode = "api_key"
 }
 
 run "plan_with_null_optional_inputs" {
