@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Release Please](https://github.com/googleapis/release-please) for commit guidelines.
 
+## [0.7.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.6.0...v0.7.0) (2026-12-21)
+
+
+### Features
+
+* **auth:** add Direct Cloud Run IAP dashboard_auth_mode ('iap') (leansoler/sentinel[#277](https://github.com/leansoler/terraform-google-sentinel/issues/277)) ([83e4bed](https://github.com/leansoler/terraform-google-sentinel/commit/83e4bed19d51ea29387a0de6105dd34068fce095))
+
 ## [0.6.0](https://github.com/leansoler/terraform-google-sentinel/compare/v0.5.1...v0.6.0) (2026-12-18)
 
 
