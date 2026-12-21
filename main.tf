@@ -429,7 +429,7 @@ resource "google_cloud_run_v2_service" "control_plane" {
       # a Terraform self-reference cycle on control_plane.uri.
       dynamic "env" {
         for_each = local.effective_dashboard_public_url != "" ? [local.effective_dashboard_public_url] : (
-          local.enable_private_iam_dashboard ? ["${google_cloud_run_v2_service.dashboard[0].uri}/dashboard"] : []
+          local.enable_private_dashboard ? ["${google_cloud_run_v2_service.dashboard[0].uri}/dashboard"] : []
         )
         content {
           name  = "SENTINEL_DASHBOARD_URL"

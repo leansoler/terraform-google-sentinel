@@ -58,15 +58,15 @@ output "admin_api_key_secret_id" {
 }
 
 output "dashboard_url" {
-  description = "HTTPS URL of the Sentinel Operations Dashboard (private sentinel-dashboard service in 'iam' mode, or embedded on sentinel-control-plane in 'api_key' mode), or null when disabled."
+  description = "HTTPS URL of the Sentinel Operations Dashboard (private sentinel-dashboard service in 'iam' or 'iap' mode, or embedded on sentinel-control-plane in 'api_key' mode), or null when disabled."
   value = !var.enable_dashboard ? null : (
-    var.dashboard_auth_mode == "iam"
+    contains(["iam", "iap"], var.dashboard_auth_mode)
     ? "${google_cloud_run_v2_service.dashboard[0].uri}/dashboard"
     : "${google_cloud_run_v2_service.control_plane.uri}/dashboard"
   )
 }
 
 output "dashboard_auth_mode" {
-  description = "Configured authentication mode for the Sentinel Operations Dashboard ('api_key' or 'iam')."
+  description = "Configured authentication mode for the Sentinel Operations Dashboard ('api_key', 'iam', or 'iap')."
   value       = var.dashboard_auth_mode
 }
