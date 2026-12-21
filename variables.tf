@@ -143,24 +143,24 @@ variable "enable_tenant_bucket_provisioning" {
 }
 
 variable "dashboard_auth_mode" {
-  description = "Authentication mode for the Sentinel Operations Dashboard: 'api_key' (default legacy in-band dashboard on sentinel-control-plane) or 'iam' (dedicated private scale-to-zero sentinel-dashboard Cloud Run service gated by roles/run.invoker, $0/mo idle)."
+  description = "Authentication mode for the Sentinel Operations Dashboard: 'api_key' (default legacy in-band dashboard on sentinel-control-plane), 'iam' (dedicated private scale-to-zero sentinel-dashboard Cloud Run service gated by roles/run.invoker, $0/mo idle), or 'iap' (Direct Cloud Run IAP gated by roles/iap.httpsResourceAccessor, $0/mo idle)."
   type        = string
   default     = "api_key"
 
   validation {
-    condition     = contains(["api_key", "iam"], var.dashboard_auth_mode)
-    error_message = "dashboard_auth_mode must be one of: api_key, iam."
+    condition     = contains(["api_key", "iam", "iap"], var.dashboard_auth_mode)
+    error_message = "dashboard_auth_mode must be one of: api_key, iam, iap."
   }
 }
 
 variable "dashboard_authorized_members" {
-  description = "List of GCP IAM principals granted roles/run.invoker on the private sentinel-dashboard service when dashboard_auth_mode = 'iam' (e.g. ['user:alice@company.com', 'group:qa-team@company.com'])."
+  description = "List of GCP IAM principals granted roles/run.invoker ('iam' mode) or roles/iap.httpsResourceAccessor ('iap' mode) on the private sentinel-dashboard service (e.g. ['user:alice@company.com', 'group:qa-team@company.com'])."
   type        = list(string)
   default     = []
 }
 
 variable "rbac_mappings_json" {
-  description = "Optional JSON object mapping lowercase user emails, @domains, or '*' to 'admin' or 'tenant:<tenantId>' (SENTINEL_RBAC_MAPPINGS_JSON). When omitted in iam mode, GCP-authorized users default to admin."
+  description = "Optional JSON object mapping lowercase user emails, @domains, or '*' to 'admin' or 'tenant:<tenantId>' (SENTINEL_RBAC_MAPPINGS_JSON). When omitted in iam/iap mode, GCP-authorized users default to admin."
   type        = string
   default     = null
   nullable    = true

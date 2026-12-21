@@ -1,12 +1,13 @@
 # ==============================================================================
-# Private Scale-to-Zero Operations Dashboard Service (IAM Mode — $0/mo Idle)
+# Private Scale-to-Zero Operations Dashboard Service (IAM & IAP Modes — $0/mo Idle)
 # ==============================================================================
-# Provisioned when `dashboard_auth_mode = "iam"` using the exact same container
-# image as `sentinel-control-plane` (12-Factor single immutable artifact).
+# Provisioned when `dashboard_auth_mode` is `"iam"` or `"iap"` using the exact
+# same container image as `sentinel-control-plane` (12-Factor single immutable artifact).
 #
 # Security & Least-Privilege Properties:
-# - NO `allUsers` invoker: Google's edge enforces `roles/run.invoker` for
-#   `var.dashboard_authorized_members` (accessed via `sentinel dashboard --proxy`).
+# - NO `allUsers` invoker: Google's edge enforces either `roles/run.invoker` (`iam`,
+#   accessed via `sentinel dashboard --proxy`) or Direct Cloud Run IAP
+#   `roles/iap.httpsResourceAccessor` (`iap`, accessed directly via HTTPS browser login).
 # - Webhook signing secrets are NOT mounted on `sentinel-dashboard`.
 # - Public `sentinel-control-plane` sets `SENTINEL_ENABLE_DASHBOARD = false`
 #   and remains unchanged for webhooks, Pub/Sub, and Agent Runner callbacks.
@@ -14,14 +15,25 @@
 
 locals {
   enable_private_iam_dashboard = var.enable_dashboard && var.dashboard_auth_mode == "iam"
+  enable_direct_iap_dashboard  = var.enable_dashboard && var.dashboard_auth_mode == "iap"
+  enable_private_dashboard     = local.enable_private_iam_dashboard || local.enable_direct_iap_dashboard
+}
+
+# Enable the Identity-Aware Proxy API only when `dashboard_auth_mode = "iap"`
+resource "google_project_service" "iap" {
+  count              = local.enable_direct_iap_dashboard ? 1 : 0
+  project            = var.project_id
+  service            = "iap.googleapis.com"
+  disable_on_destroy = false
 }
 
 resource "google_cloud_run_v2_service" "dashboard" {
-  count               = local.enable_private_iam_dashboard ? 1 : 0
+  count               = local.enable_private_dashboard ? 1 : 0
   project             = var.project_id
   name                = "sentinel-dashboard"
   location            = var.region
   ingress             = "INGRESS_TRAFFIC_ALL"
+  iap_enabled         = local.enable_direct_iap_dashboard ? true : null
   deletion_protection = false
 
   labels = {
@@ -93,12 +105,22 @@ resource "google_cloud_run_v2_service" "dashboard" {
 
       env {
         name  = "SENTINEL_CLOUD_AUTH_MODE"
-        value = "iam"
+        value = var.dashboard_auth_mode
+      }
+
+      dynamic "env" {
+        for_each = local.enable_direct_iap_dashboard ? [
+          "/projects/${data.google_project.current.number}/locations/${var.region}/services/sentinel-dashboard"
+        ] : []
+        content {
+          name  = "SENTINEL_IAP_AUDIENCE"
+          value = env.value
+        }
       }
 
       env {
         name  = "SENTINEL_RBAC_MAPPINGS_JSON"
-        value = coalesce(var.rbac_mappings_json, "")
+        value = var.rbac_mappings_json != null ? var.rbac_mappings_json : ""
       }
 
       startup_probe {
@@ -115,6 +137,7 @@ resource "google_cloud_run_v2_service" "dashboard" {
 
   depends_on = [
     google_project_service.enabled_services,
+    google_project_service.iap,
     google_firestore_database.default,
     google_project_iam_member.control_plane_datastore,
   ]
@@ -129,7 +152,7 @@ resource "google_cloud_run_v2_service" "dashboard" {
   }
 }
 
-# Grant roles/run.invoker strictly to authorized company team members / groups
+# IAM Mode: Grant roles/run.invoker strictly to authorized company team members / groups
 resource "google_cloud_run_service_iam_member" "dashboard_iam_invokers" {
   for_each = local.enable_private_iam_dashboard ? toset(var.dashboard_authorized_members) : toset([])
   project  = var.project_id
@@ -137,4 +160,24 @@ resource "google_cloud_run_service_iam_member" "dashboard_iam_invokers" {
   location = var.region
   role     = "roles/run.invoker"
   member   = each.value
+}
+
+# IAP Mode: Allow the GCP-managed IAP Service Agent to invoke the Cloud Run service
+resource "google_cloud_run_v2_service_iam_member" "dashboard_iap_service_agent_invoker" {
+  count    = local.enable_direct_iap_dashboard ? 1 : 0
+  project  = var.project_id
+  location = var.region
+  name     = google_cloud_run_v2_service.dashboard[0].name
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:service-${data.google_project.current.number}@gcp-sa-iap.iam.gserviceaccount.com"
+}
+
+# IAP Mode: Grant roles/iap.httpsResourceAccessor strictly to authorized company team members / groups
+resource "google_iap_web_cloud_run_service_iam_member" "dashboard_iap_accessors" {
+  for_each               = local.enable_direct_iap_dashboard ? toset(var.dashboard_authorized_members) : toset([])
+  project                = var.project_id
+  location               = var.region
+  cloud_run_service_name = google_cloud_run_v2_service.dashboard[0].name
+  role                   = "roles/iap.httpsResourceAccessor"
+  member                 = each.value
 }
