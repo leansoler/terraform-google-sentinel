@@ -79,6 +79,28 @@ run "plan_iap_dashboard_mode" {
   }
 }
 
+run "plan_default_dashboard_auth_mode_is_iam" {
+  command = plan
+
+  assert {
+    condition     = length(google_cloud_run_v2_service.dashboard) == 1
+    error_message = "Default dashboard_auth_mode ('iam') must provision sentinel-dashboard."
+  }
+
+  assert {
+    condition     = google_cloud_run_v2_service.dashboard[0].iap_enabled == null
+    error_message = "Default 'iam' mode must leave iap_enabled unset."
+  }
+
+  assert {
+    condition = one([
+      for e in google_cloud_run_v2_service.dashboard[0].template[0].containers[0].env :
+      e.value if e.name == "SENTINEL_CLOUD_AUTH_MODE"
+    ]) == "iam"
+    error_message = "Default SENTINEL_CLOUD_AUTH_MODE must be 'iam'."
+  }
+}
+
 run "plan_iam_dashboard_mode_keeps_iap_disabled" {
   command = plan
 
